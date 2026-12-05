@@ -1,110 +1,59 @@
-# Izoh
-UCELL kompaniyasi servis SMS shablonlarini tekshirish kutubxonasi
+# ucell
 
-### UCELL qanday tekshiradi
-- `%d` - bitta son
-- `%d+` - ketma-ket kelgan sonlar
-- `%d{1,n}` - ketma-ket n ta sonlar (kamida 1 ta)
-- `%w` - son va harfdan iborat so'z
-- `%w+` - ketma-ket kelgan son va harflardan iborat so'zlar
-- `%w{1,n}` - ketma-ket n ta son va harflardan iborat so'zlar (kamida 1 ta)
+SMS matnini operator (Ucell) shablonlariga solişturiş kutubxonasi. Qoidalar
+manbai - Ucell "Памятка по сбору шаблонов" (ru/uz).
 
-### Muammolar
-UCELL da shablon yaratguncha `%d`, `%d+`, `%d{1,n}`, `%w`, `%w+`, `%w{1,n}` lar atrofida prefix va suffix kelishi mumkin. Ya'ni:
+## Özgaruvçilar
 
-`prefix%dsuffix` yoki `prefix%w{1,n}suffix`
+| Özgaruvçi | Ma'nosi |
+|---|---|
+| `%d` | raqam va/yoki maxsus belgilarning uzluksiz töplami (`1234`, `*1234`, `12.05.2024`) |
+| `%d+` | probel bilan ajratilgan sonlar ketma-ketligi |
+| `%d{1,n}` | 1..n ta son (n ≤ 100) |
+| `%w` | harf, raqam va/yoki maxsus belgilarning uzluksiz töplami (`Ali`, `RU-436`, havola) |
+| `%w+` | probel bilan ajratilgan sözlar ketma-ketligi (Памятка: asossiz işlatilmasin) |
+| `%w{1,n}` | 1..n ta söz (n ≤ 20; `%w{1,1}` - mumkin emas) |
 
-Agar prefix va suffix `%d`, `%w` bilan birga kelga, tekshirilayotgan matnda ham prefix va suffix yopishib kelishi shart. Masalan: `salom%ddunyo` => `salom123dunyo`
+Özgaruvçidan oldin va keyin probel qöyiladi (Памятка 11, 12-band).
 
-Agar prefix va suffix `%d+`, `%w+` bilan birga kelsa, prefix birinchi son/so'zda, suffix esa oxirgi son/so'zda bo'lishi lozim. Agar son/so'z bitta bo'lsa prefix va suffix yopishib keladi. Masalan: `salom%d+dunyo` => `salom123 456 789dunyo`, `salom123dunyo`
+## Solişturiş
 
-Agar prefix va suffix `%d{1,n}`, `%w{1,n}` bilan birgalikda kelsa, prefix birinchi son/so'zga yopishib, suffix esa oxirgi son/so'zdan bo'shliq bilan ajratilgan holda kelishi kerak. Masalan: `salom%d{1,3}dunyo` => `salom123 456 789 dunyo`, `salom123 dunyo`
+- Shablon ham, SMS ham bir xil tozalanadi (`CleanMessage`): HTML entity lar
+  oçiladi, tiniş va maxsus belgilar (`ʻ ʼ ‘` apostroflar ham) öçadi, har
+  qanday böşliq (`\n`, `\t`, NBSP) - söz ajratuvçi, ortiqça probellar
+  qisqaradi. Harflar istalgan alifboda qoladi (`ö ş ğ ç`, `ё ў қ ғ ҳ`).
+- Katta-kiçik harf farq qilmaydi.
+- **SMS boşida yoki oxirida böşliq bölsa - shablonga mos emas** (Памятка,
+  "Примечание" 2). Buni `IsMatch` tekşiradi.
 
-
-### Dasturdan foydalanish
-
-**O'rnatish**
-
-`go get github.com/shranet/ucell`
-
-**Foydalanish**
 ```go
-
-// Dastlab ucellTemplate obyekt yaratiladi
-ut := NewUcellTemplate()
-
-ut.Add("%d")
-ut.Add("salom %w")
-
-// Barcha mavjud shablonlar qo'shiladi
-// for _, tpl := range templates {
-// 	ut.Add(tpl)
-// }
-
-// Matnlarni tekshirish
-log.Println(ut.IsMatch("123"))
-log.Println(ut.IsMatch("salom dunyo"))
+r := ucell.CreateRegexp("Код для входа в приложение Forest: %d.")
+ucell.IsMatch(r, "Код для входа в приложение Forest: 482910.") // true
+ucell.IsMatch(r, "Код для входа в приложение Forest: 482910. ") // false - oxirida probel
 ```
 
-### Qo'shimcha ma'lumot
+## Shablonni tekşiriş
 
-Dastur har bir qo'shilgan shablondan prefix va suffix larni hisobga olgan holda BTREE yaratadi. Tekshirish jarayonida esa shu BTREE dan foydalanadi. Agar shablonlarda prefix va suffix ishlatilmasa kod ancha tez ishlaydi. Qancha ko'p prefix/suffix ishlatilsa, kod shuncha sekinlashadi.
+`Check(tpl)` - Памятка ga zid joylar:
 
+- xato (`Code.IsError`), shablon qabul qilinmaydi: `ErrEmpty`,
+  `ErrUnknownVariable` (`%D`, `%d{2,5}`, ...), `ErrRange` (`%w{1,1}`,
+  `%w{1,21}`), `ErrAdjacent` (`%d%d`);
+- ogohlantiriş, moderator hal qiladi: `WarnGlued` (`salom%d`),
+  `WarnWordsPlus` (`%w+`), `WarnGroupsInRow` (`%w+ %d+`).
 
-$${\color{red} Muhim}$$
+## v1.0.2 dan farqi
 
-UCELL tomonidan berilgan xujjatlarda %d va %w da har xil belgilar aralashib kelishi mumkin deyilgan. Lekin tekshiruvlar natijasida esa a-z (lotin harflari), а-я (krill harflari), raqamlar va bo'shliqdan tashqari barcha belgilar tozalanishi aniqlandi.
-`\n` va `\r` lar esa bo'shliq bilan almashtiriladi.
-
-Agar ushbu qoida noto'g'ri bo'lsa, uni to'g'irlash shart. Chunki ushbu kutubxona a-zа-я0-9 dan tashqari barcha belgilarni tozalab keyin shablonga mosligini tekshiradi.
-
-
-### Test va Benchmark
+- Qoidalar Памятка ga moslandi: boşqa alifbo harflari (`ö ş ё ў ...`)
+  öçmaydi; tab va NBSP - böşliq; boşida/oxirida böşliqli SMS mos emas;
+  `%d{1,1}` işlaydi; kirillça suffiksli oraliq (`%d{1,3}сўм`) buzilmaydi.
+  Qolgan hamma holatda natija v1.0.2 bilan bir xil (`parity_test.go`, fuzz).
+- `UcellTemplate` (daraxt) izohga olindi: orqaga qaytiş tufayli
+  eksponensial vaqt oladi.
+- `CreateRegexp` ~8 marta tez (105 → 13 µs), `CleanMessage` ~6 marta.
 
 ```
-% go test -bench=. -v
-
-2024/05/16 00:29:35 Fayllarni o'qish
-2024/05/16 00:29:35 Fayllarni tahlil qilish va kerakli obyektlarni yaratish
-2024/05/16 00:29:36 Barcha shablonlar uchun bitta UcellTemplate yaratish
-2024/05/16 00:29:36 Test boshlandi
-=== RUN   TestDonalab
---- PASS: TestDonalab (0.06s)
-=== RUN   TestHarBirTur
---- PASS: TestHarBirTur (0.33s)
-=== RUN   TestAll
---- PASS: TestAll (0.08s)
-=== RUN   TestRegex
---- PASS: TestRegex (0.02s)
-goos: darwin
-goarch: arm64
-pkg: github.com/shranet/ucell-tpl-match
-BenchmarkAll
-BenchmarkAll-10                    71127             16489 ns/op
-BenchmarkAllRegex
-BenchmarkAllRegex-10                2924            400121 ns/op
-BenchmarkUcellTemplate
-BenchmarkUcellTemplate-10          85605             13243 ns/op
-BenchmarkRegexp
-BenchmarkRegexp-10                233331              4879 ns/op
-PASS
-ok      github.com/shranet/ucell-tpl-match      6.915s
+go test -race ./...
+go test -run=^$ -fuzz=FuzzParityV102 -fuzztime=60s .
+go test -run=^$ -bench . -benchmem .
 ```
-
-**Natijalar:**
-
-
-| BenchmarkAll     | BenchmarkAllRegex | BenchmarkUcellTemplate | BenchmarkRegexp   |
-|------------------|-------------------|------------------------|-------------------|
-| 16489 ns/op      | 400121 ns/op      | 13243 ns/op            | 4879 ns/op        |
-| 60 646 ta/sekund | 2 499 ta/sekund   | 75 512 ta/sekund       | 204 960 ta/sekund |
-
-
-Ushbu kutubxona har doim regexlar ro'yxatini shakillantirib, har gal uni for/loop yordamida tekshirgandan ancha tez bo'ladi.
-
-Lekin donalab tekshirishga kelganda regex ancha ustunlikka ega.
-
-**Xulosa**
-
-Agar siz bitta SMS ni N ta shablondan birortasiga mosligini tekshirmoqchi bo'lsangiz, ushbu kutubxonadan foydalaning. Agar siz SMS ni ma'lum 10-100 tagacha shablonga mosligini tekshirmoqchi bo'lsangiz regex ro'yxatdan foydalanganingiz ma'qul.
-

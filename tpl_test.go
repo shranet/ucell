@@ -14,14 +14,14 @@ type testData struct {
 	Tpl string `json:"tpl"`
 	Ok  string `json:"ok"`
 	No  string `json:"no"`
-	ut  UcellTemplate
-	r   *regexp.Regexp
+	// ut  UcellTemplate // daraxt izohda (tpl.go)
+	r *regexp.Regexp
 }
 
 var testsData [][]*testData
 var okRegexpList []*regexp.Regexp
 
-var ut UcellTemplate
+// var ut UcellTemplate
 
 func init() {
 
@@ -56,7 +56,7 @@ func init() {
 
 		for _, t := range tests {
 			t.r = CreateRegexp(t.Tpl)
-			t.ut = NewUcellTemplate(t.Tpl)
+			// t.ut = NewUcellTemplate(t.Tpl)
 
 			okRegexpList = append(okRegexpList, t.r)
 		}
@@ -94,17 +94,17 @@ func init() {
 	// va ularni qolgan shablonlar ro'yxatiga qo'shmaymiz
 	// shunda ut da IsMatch Ok va No holatlar uchun to'g'ri qiymat qaytarishi lozim bo'ladi
 
-	log.Println("Barcha shablonlar uchun bitta UcellTemplate yaratish")
-	ut = NewUcellTemplate()
-	for _, tds := range testsData {
-		for _, td := range tds {
-			if isNoTpl(td.Tpl) {
-				continue
-			}
+	// log.Println("Barcha shablonlar uchun bitta UcellTemplate yaratish")
+	// ut = NewUcellTemplate()
+	// for _, tds := range testsData {
+	// for _, td := range tds {
+	// if isNoTpl(td.Tpl) {
+	// continue
+	// }
 
-			ut.Add(td.Tpl)
-		}
-	}
+	// ut.Add(td.Tpl)
+	// }
+	// }
 
 	log.Println("Test boshlandi")
 }
@@ -126,63 +126,63 @@ func printData(t *testing.T, idx int, td *testData, ok bool) {
 	}
 }
 
-func TestDonalab(t *testing.T) {
-	for _, tds := range testsData {
-		for idx, td := range tds {
-			if !td.ut.IsMatch(td.Ok) {
-				printData(t, idx, td, true)
-				return
-			}
+// func TestDonalab(t *testing.T) {
+// 	for _, tds := range testsData {
+// 		for idx, td := range tds {
+// 			if !td.ut.IsMatch(td.Ok) {
+// 				printData(t, idx, td, true)
+// 				return
+// 			}
+//
+// 			if td.ut.IsMatch(td.No) {
+// 				printData(t, idx, td, false)
+// 				return
+// 			}
+// 		}
+// 	}
+// }
 
-			if td.ut.IsMatch(td.No) {
-				printData(t, idx, td, false)
-				return
-			}
-		}
-	}
-}
+// func TestHarBirTur(t *testing.T) {
+// 	for gidx, tds := range testsData {
+// 		ut := NewUcellTemplate()
+// 		for _, td := range tds {
+// 			ut.Add(td.Tpl)
+// 		}
+//
+// 		for idx, td := range tds {
+// 			if !ut.IsMatch(td.Ok) {
+// 				printData(t, gidx*100+idx, td, true)
+// 				return
+// 			}
+//
+// 			if ut.IsMatch(td.No) {
+// 				printData(t, gidx*100+idx, td, false)
+// 				return
+// 			}
+// 		}
+// 	}
+// }
 
-func TestHarBirTur(t *testing.T) {
-	for gidx, tds := range testsData {
-		ut := NewUcellTemplate()
-		for _, td := range tds {
-			ut.Add(td.Tpl)
-		}
-
-		for idx, td := range tds {
-			if !ut.IsMatch(td.Ok) {
-				printData(t, gidx*100+idx, td, true)
-				return
-			}
-
-			if ut.IsMatch(td.No) {
-				printData(t, gidx*100+idx, td, false)
-				return
-			}
-		}
-	}
-}
-
-func TestAll(t *testing.T) {
-	for gidx, tds := range testsData {
-		for idx, td := range tds {
-			if isNoTpl(td.Tpl) {
-				//Ushbu shablonlarni tekshirmaymiz
-				continue
-			}
-
-			if !ut.IsMatch(td.Ok) {
-				printData(t, gidx*100+idx, td, true)
-				break
-			}
-
-			if ut.IsMatch(td.No) {
-				printData(t, gidx*100+idx, td, false)
-				break
-			}
-		}
-	}
-}
+// func TestAll(t *testing.T) {
+// 	for gidx, tds := range testsData {
+// 		for idx, td := range tds {
+// 			if isNoTpl(td.Tpl) {
+// 				//Ushbu shablonlarni tekshirmaymiz
+// 				continue
+// 			}
+//
+// 			if !ut.IsMatch(td.Ok) {
+// 				printData(t, gidx*100+idx, td, true)
+// 				break
+// 			}
+//
+// 			if ut.IsMatch(td.No) {
+// 				printData(t, gidx*100+idx, td, false)
+// 				break
+// 			}
+// 		}
+// 	}
+// }
 
 func TestRegex(t *testing.T) {
 	for _, tds := range testsData {
@@ -200,32 +200,32 @@ func TestRegex(t *testing.T) {
 	}
 }
 
-func BenchmarkAll(b *testing.B) {
-	b.SetParallelism(1)
-
-	correctCount := 0
-
-	for i := 0; i < b.N; i++ {
-		tds := testsData[rand.Intn(len(testsData))]
-		td := tds[rand.Intn(len(tds))]
-
-		if isNoTpl(td.Tpl) {
-			correctCount += 1
-		} else {
-			if rand.Intn(2) == 1 {
-				if ut.IsMatch(td.Ok) {
-					correctCount += 1
-				}
-			} else {
-				if !ut.IsMatch(td.No) {
-					correctCount += 1
-				}
-			}
-		}
-	}
-
-	b.Log(correctCount)
-}
+// func BenchmarkAll(b *testing.B) {
+// 	b.SetParallelism(1)
+//
+// 	correctCount := 0
+//
+// 	for i := 0; i < b.N; i++ {
+// 		tds := testsData[rand.Intn(len(testsData))]
+// 		td := tds[rand.Intn(len(tds))]
+//
+// 		if isNoTpl(td.Tpl) {
+// 			correctCount += 1
+// 		} else {
+// 			if rand.Intn(2) == 1 {
+// 				if ut.IsMatch(td.Ok) {
+// 					correctCount += 1
+// 				}
+// 			} else {
+// 				if !ut.IsMatch(td.No) {
+// 					correctCount += 1
+// 				}
+// 			}
+// 		}
+// 	}
+//
+// 	b.Log(correctCount)
+// }
 
 func BenchmarkAllRegex(b *testing.B) {
 	b.SetParallelism(1)
@@ -250,22 +250,22 @@ func BenchmarkAllRegex(b *testing.B) {
 	b.Log(correctCount)
 }
 
-func BenchmarkUcellTemplate(b *testing.B) {
-	b.SetParallelism(1)
-
-	correctCount := 0
-
-	for i := 0; i < b.N; i++ {
-		tds := testsData[rand.Intn(len(testsData))]
-		td := tds[rand.Intn(len(tds))]
-
-		if td.ut.IsMatch(td.Ok) {
-			correctCount += 1
-		}
-	}
-
-	b.Log(correctCount)
-}
+// func BenchmarkUcellTemplate(b *testing.B) {
+// 	b.SetParallelism(1)
+//
+// 	correctCount := 0
+//
+// 	for i := 0; i < b.N; i++ {
+// 		tds := testsData[rand.Intn(len(testsData))]
+// 		td := tds[rand.Intn(len(tds))]
+//
+// 		if td.ut.IsMatch(td.Ok) {
+// 			correctCount += 1
+// 		}
+// 	}
+//
+// 	b.Log(correctCount)
+// }
 
 func BenchmarkRegexp(b *testing.B) {
 	b.SetParallelism(1)
