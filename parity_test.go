@@ -1,78 +1,18 @@
 package ucell
 
 import (
-	"fmt"
 	"html"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
 	"unicode"
 )
 
-// v1.0.2 (legacy v2 işlatadigan versiya) - yangisi Памятка ga moslangan
-// joylardan tashqari bir xil ekanini tekşiriş uçun, özgarişsiz nusxa.
-var (
-	v102WhiteSpace     = regexp.MustCompile(`\p{Z}+`)
-	v102NonLatinCyr    = regexp.MustCompile(`[^a-zA-Zа-яА-Я0-9 ]+`)
-	v102SpaceReplacer  = strings.NewReplacer("\n", " ", "\r", " ")
-	v102RegexReplaces  = strings.NewReplacer("%d{1,1}", "[0-9]+", "%d{1,0}", "[0-9]+( [0-9]+)*", "%w{1,1}", "[a-zа-я0-9]+", "%w{1,0}", "[a-zа-я0-9]+( [a-zа-я0-9]+)*")
-	v102WithSuffix     = regexp.MustCompile("%[dw]{1,([0-9]+)}[^ ]")
-	v102Others         = regexp.MustCompile("%[dw]{1,([0-9]+)}")
-	v102CompatibleRune = regexp.MustCompile(`^[a-zA-Zа-яА-Я0-9 \n\r\p{P}\p{S}]*$`)
-)
+// Yangi kod Памятка ga moslangan joylardan tashqari v1.0.2 (helpers_legacy.go)
+// bilan bir xil ekanini tekşiradi.
 
-func cleanMessageV102(message string) string {
-	message = html.UnescapeString(message)
-	message = v102SpaceReplacer.Replace(message)
-	message = v102NonLatinCyr.ReplaceAllString(message, "")
-	return strings.Trim(v102WhiteSpace.ReplaceAllString(message, " "), " ")
-}
-
-func cleanTemplateV102(tpl string) string {
-	prefix := fmt.Sprintf("ucelltpl%d", time.Now().UnixMilli())
-	var oldnew, newold []string
-	add := func(old, key, pattern string) {
-		oldnew = append(oldnew, old, prefix+key)
-		newold = append(newold, prefix+key, pattern)
-	}
-	for i := 100; i >= 2; i-- {
-		add(fmt.Sprintf("%%w{1,%d}", i), fmt.Sprintf("range%dw", i), fmt.Sprintf("%%w{1,%d}", i))
-		add(fmt.Sprintf("%%d{1,%d}", i), fmt.Sprintf("range%dd", i), fmt.Sprintf("%%d{1,%d}", i))
-	}
-	add("%w+", "plusw", "%w{1,0}")
-	add("%d+", "plusd", "%d{1,0}")
-	add("%w", "w", "%w{1,1}")
-	add("%d", "d", "%d{1,1}")
-	cleanTpl := cleanMessageV102(strings.NewReplacer(oldnew...).Replace(tpl))
-	return strings.NewReplacer(newold...).Replace(regexp.QuoteMeta(cleanTpl))
-}
-
-func createRegexpV102(tpl string) *regexp.Regexp {
-	replace := func(addSpace bool) func(v string) string {
-		return func(v string) string {
-			n := strings.Split(v, ",")[1]
-			suffix := ""
-			if addSpace {
-				suffix = " " + string(v[len(v)-1])
-				n = n[:len(n)-2]
-			} else {
-				n = n[:len(n)-1]
-			}
-			nn, _ := strconv.Atoi(n)
-			if v[1] == 'w' {
-				return fmt.Sprintf("[a-zа-я0-9]+( [a-zа-я0-9]+){0,%d}", nn-1) + suffix
-			}
-			return fmt.Sprintf("[0-9]+( [0-9]+){0,%d}", nn-1) + suffix
-		}
-	}
-	tpl = v102RegexReplaces.Replace(cleanTemplateV102(tpl))
-	tpl = v102WithSuffix.ReplaceAllStringFunc(tpl, replace(true))
-	tpl = v102Others.ReplaceAllStringFunc(tpl, replace(false))
-	return regexp.MustCompile("(?i)^" + tpl + "$")
-}
+var v102CompatibleRune = regexp.MustCompile(`^[a-zA-Zа-яА-Я0-9 \n\r\p{P}\p{S}]*$`)
 
 // v102Compatible - s da Памятка ga moslab özgartirilgan joylar yöq: harflar
 // faqat lotin/kirill (ё siz), böşliq - faqat probel, \n, \r (tab, NBSP -
@@ -100,16 +40,16 @@ func checkParity(t *testing.T, tpl, msg string) {
 	if !v102Compatible(tpl) || slices.ContainsFunc(Check(tpl), func(p Problem) bool { return p.Code == ErrAdjacent }) {
 		return // yonma-yon özgaruvçilar: v1.0.2 da regex buziladi, Check rad etadi
 	}
-	if got, want := CleanTemplate(tpl), cleanTemplateV102(tpl); got != want {
+	if got, want := CleanTemplate(tpl), CleanTemplateLegacy(tpl); got != want {
 		t.Fatalf("CleanTemplate(%q) = %q, v1.0.2: %q", tpl, got, want)
 	}
 	if !v102Compatible(msg) || hasEdgeSpace(msg) {
 		return
 	}
-	if got, want := CleanMessage(msg), cleanMessageV102(msg); got != want {
+	if got, want := CleanMessage(msg), CleanMessageLegacy(msg); got != want {
 		t.Fatalf("CleanMessage(%q) = %q, v1.0.2: %q", msg, got, want)
 	}
-	if got, want := IsMatch(CreateRegexp(tpl), msg), createRegexpV102(tpl).MatchString(cleanMessageV102(msg)); got != want {
+	if got, want := IsMatch(CreateRegexp(tpl), msg), CreateRegexpLegacy(tpl).MatchString(CleanMessageLegacy(msg)); got != want {
 		t.Fatalf("shablon %q, SMS %q: %v, v1.0.2: %v", tpl, msg, got, want)
 	}
 }

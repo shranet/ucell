@@ -48,6 +48,9 @@ ucell.IsMatch(r, "Код для входа в приложение Forest: 48291
   öçmaydi; tab va NBSP - böşliq; boşida/oxirida böşliqli SMS mos emas;
   `%d{1,1}` işlaydi; kirillça suffiksli oraliq (`%d{1,3}сўм`) buzilmaydi.
   Qolgan hamma holatda natija v1.0.2 bilan bir xil (`parity_test.go`, fuzz).
+- v1.0.2 kodi özgarişsiz `helpers_legacy.go` da: deploydan keyin muammo
+  bölsa, `CleanMessage` -> `CleanMessageLegacy`, `CreateRegexp` ->
+  `CreateRegexpLegacy` bilan qaytariladi.
 - `UcellTemplate` (daraxt) izohga olindi: orqaga qaytiş tufayli
   eksponensial vaqt oladi.
 - `CreateRegexp` ~8 marta tez (105 → 13 µs), `CleanMessage` ~6 marta.
